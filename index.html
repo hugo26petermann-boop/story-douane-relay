@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Story Douane</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Story Douane : le douanier accepte ou refuse chaque commentaire de ton live.">
+<meta name="theme-color" content="#05070f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Story Douane">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🛂%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#05070f;overflow:hidden;
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#0b0e1a}
+#world{position:absolute;inset:0}
+#world>*{position:absolute}
+#bg{left:0;top:0}
+#stars i{position:absolute;background:#fff;border-radius:50%;opacity:.3;animation:tw 3s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.15;transform:scale(.7)}to{opacity:1;transform:scale(1.2)}}
+.cloud{left:-300px;width:260px;height:64px;border-radius:40px;background:rgba(255,255,255,.13);animation:drift 70s linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud:before{width:100px;height:100px;left:36px;top:-44px}
+.cloud:after{width:80px;height:80px;left:120px;top:-30px}
+@keyframes drift{to{transform:translateX(1700px)}}
+
+/* ===== Bandeau haut ===== */
+#banner{left:40px;top:150px;width:1000px;z-index:50;text-align:center}
+#banner .title{display:flex;justify-content:center;align-items:center;gap:22px;white-space:nowrap;
+  filter:drop-shadow(0 6px 0 #1b2a6b)}
+#banner .title em{font-style:normal;font-size:84px;line-height:1}
+#banner .title b{font-size:90px;font-weight:900;letter-spacing:3px;line-height:1;
+  background:linear-gradient(180deg,#fff 0%,#ffe9a8 55%,#ffb54a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+#banner .rules{display:flex;gap:16px;margin-top:24px}
+#banner .rule{flex:1;background:rgba(12,18,48,.78);border:3px solid rgba(255,255,255,.28);border-radius:28px;
+  padding:14px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#banner .rule i{display:block;font-style:normal;font-size:56px;line-height:1.1}
+#banner .rule b{display:block;font-size:34px;color:#fff;font-weight:800;margin-top:2px}
+#banner .rule span{display:block;font-size:27px;color:#ffd166;font-weight:700;margin-top:2px}
+#banner .rule.gal{border-color:#b58cff;animation:galglow 2.4s ease-in-out infinite alternate}
+@keyframes galglow{from{box-shadow:0 0 8px rgba(181,140,255,.3)}to{box-shadow:0 0 34px rgba(181,140,255,.9)}}
+
+/* ===== Route, barrière ===== */
+#road{left:0;top:0;width:1080px;height:1920px;z-index:10;pointer-events:none}
+.car{position:absolute;left:0;top:1085px;width:300px;height:150px;transform:translateX(-340px);will-change:transform;z-index:10}
+.carbody{position:absolute;inset:0}
+.car.driving .carbody{animation:bob .32s ease-in-out infinite alternate}
+.car.braking .carbody{animation:brake .45s ease-out}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px) rotate(-.4deg)}}
+@keyframes brake{0%{transform:rotate(0)}30%{transform:rotate(2.4deg) translateY(2px)}100%{transform:rotate(0)}}
+.carsvg{position:absolute;left:0;top:0}
+.wheel{position:absolute;width:50px;height:50px;top:99px;border-radius:50%;
+  background:radial-gradient(circle,#d8dbe8 0 14%,#1b1e33 15% 34%,transparent 35%),
+  repeating-conic-gradient(#8b90a8 0 12deg,#1b1e33 12deg 60deg);border:5px solid #0c0e1c}
+.wheel.w1{left:37px}.wheel.w2{left:213px}
+.car.driving .wheel{animation:spin .35s linear infinite}
+.car.reverse .wheel{animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plate{position:absolute;left:100px;top:99px;width:100px;height:24px;background:#fff;border-radius:5px;border:2px solid #222;
+  font-size:15px;font-weight:800;color:#1b2a6b;text-align:center;line-height:20px;letter-spacing:1px;overflow:hidden;white-space:nowrap}
+.driver{position:absolute;left:84px;top:26px;width:146px;height:54px;overflow:hidden;
+  clip-path:polygon(0 54px,24px 4px,32px 0,114px 0,123px 5px,146px 54px)}
+.driver .shirt{position:absolute;left:28px;top:38px;width:90px;height:44px;border-radius:50%}
+.driver .face{position:absolute;left:41px;top:-4px;width:62px;height:62px;border-radius:50%;background:#ffe0b8;
+  display:flex;align-items:center;justify-content:center;font-size:50px;line-height:1;overflow:hidden;border:3px solid #fff}
+.driver .face img{width:100%;height:100%;object-fit:cover}
+
+.bubble{position:absolute;left:150px;bottom:178px;width:max-content;max-width:480px;min-width:230px;background:#fff;color:#1a1f36;
+  border-radius:36px;padding:16px 26px 20px;box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;transform:translateX(-50%) scale(.3);transform-origin:50% 100%;
+  border:6px solid #fff;z-index:20;text-align:center}
+.bubble.show{animation:pop .4s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes pop{to{opacity:1;transform:translateX(-50%) scale(1)}}
+.bubble .who{font-size:30px;font-weight:800;color:#6a4cff;margin-bottom:4px;word-break:break-all}
+.bubble .txt{font-weight:800;line-height:1.15;word-break:break-word;overflow-wrap:anywhere}
+.bubble .tag{display:none;position:absolute;top:-26px;right:18px;padding:4px 16px;border-radius:20px;font-size:26px;font-weight:900;color:#1a1f36;background:linear-gradient(90deg,#ffd166,#ffb54a)}
+.bubble.vip .tag,.bubble.galaxy .tag{display:block}
+.bubble.galaxy .tag{background:linear-gradient(90deg,#b58cff,#66d9ff)}
+.bubble .tail{position:absolute;left:calc(50% + 30px);bottom:-26px;width:0;height:0;border:20px solid transparent;border-top:26px solid #fff;border-bottom:0}
+.bubble.accepted{border-color:#43e97b;box-shadow:0 0 0 6px rgba(67,233,123,.35),0 10px 30px rgba(0,0,0,.45)}
+.bubble.accepted .tail{border-top-color:#43e97b}
+.bubble.refused{border-color:#ff5468;animation:pop .4s forwards,wob .35s 2}
+.bubble.refused .tail{border-top-color:#ff5468}
+.bubble.refused .txt{text-decoration:line-through;text-decoration-color:#ff5468;text-decoration-thickness:5px}
+@keyframes wob{25%{margin-left:-10px}75%{margin-left:10px}}
+.float{position:absolute;font-size:70px;z-index:30;pointer-events:none}
+
+#gate{left:630px;top:960px;width:100px;height:300px;z-index:8}
+#gate .gpost{position:absolute;right:0;top:0;width:20px;height:282px;background:linear-gradient(90deg,#dfe2ee,#8d92a8);border-radius:4px}
+#gate .gbeam{position:absolute;left:0;top:0;width:100px;height:46px;border-radius:10px;border:4px solid #1f2d57;
+  background:repeating-linear-gradient(135deg,#e63950 0 16px,#fff 16px 32px)}
+#gate .gwrap{position:absolute;left:0;top:46px;width:80px;height:236px;overflow:hidden}
+#gate .gpanel{position:absolute;left:22px;top:0;width:38px;height:236px;border:4px solid #1f2d57;border-radius:0 0 8px 8px;
+  background:repeating-linear-gradient(135deg,#e63950 0 18px,#fff 18px 36px);transition:transform .7s cubic-bezier(.6,0,.3,1)}
+#gate.open .gpanel{transform:translateY(-104%)}
+.lamp{position:absolute;top:8px;width:22px;height:22px;border-radius:50%;background:#ff3b57;box-shadow:0 0 14px #ff3b57;border:3px solid #1f2d57}
+.lamp.l1{left:10px}.lamp.l2{left:56px}
+#gate.open .lamp{background:#3dff7a;box-shadow:0 0 18px #3dff7a}
+#gate.alarm .lamp{animation:alarm .25s steps(2) 5}
+@keyframes alarm{50%{background:#5a0b17;box-shadow:none}}
+
+/* ===== Cabine du douanier ===== */
+#booth{left:740px;top:700px;z-index:5}
+#booth .eye{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#booth .mouth-smile,#booth .mouth-frown,#booth .brow-angry,#booth .blush{display:none}
+#booth.ok .mouth-neutral,#booth.no .mouth-neutral{display:none}
+#booth.ok .mouth-smile{display:inline}
+#booth.ok .blush{display:inline}
+#booth.no .mouth-frown{display:inline}
+#booth.no .brow-normal{display:none}
+#booth.no .brow-angry{display:inline}
+#booth.think .pupil{animation:look 1.1s ease-in-out infinite alternate}
+@keyframes look{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+#booth.ok #head{animation:nod .35s ease-in-out 3;transform-origin:150px 200px}
+#booth.no #head{animation:shakeh .18s ease-in-out 6;transform-origin:150px 200px}
+@keyframes nod{50%{transform:translateY(6px)}}
+@keyframes shakeh{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#arm{transform-origin:222px 238px}
+#arm.slam{animation:slam .7s ease-in-out}
+@keyframes slam{0%{transform:rotate(0)}35%{transform:rotate(-24deg)}62%{transform:rotate(22deg)}100%{transform:rotate(0)}}
+#beacon{animation:beacon .8s steps(2) infinite}
+@keyframes beacon{50%{fill:#4dabf7}}
+#dsay{left:748px;bottom:1232px;width:292px;min-height:64px;padding:12px 18px;background:#fff;color:#1a1f36;border-radius:26px;
+  font-size:30px;font-weight:800;text-align:center;line-height:1.15;z-index:40;box-shadow:0 8px 20px rgba(0,0,0,.4);opacity:0}
+#dsay:after{content:"";position:absolute;left:130px;bottom:-22px;border:16px solid transparent;border-top:22px solid #fff;border-bottom:0}
+#dsay.pop{animation:dpop .35s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes dpop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+
+/* ===== Tampon / effets ===== */
+#stamp{left:400px;top:690px;z-index:60;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(0)}
+#stamp .word{font-size:96px;font-weight:900;letter-spacing:4px;padding:6px 34px 8px;border:14px solid currentColor;border-radius:26px;
+  background:rgba(8,12,30,.55);white-space:nowrap;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+#stamp .reason{display:inline-block;margin-top:14px;font-size:38px;font-weight:800;color:#fff;padding:8px 26px;border-radius:30px;max-width:760px}
+#stamp.ok{color:#43e97b}#stamp.ok .reason{background:#1f9d55}
+#stamp.no{color:#ff5468}#stamp.no .reason{background:#c0213a}
+#stamp.show{animation:stampin 2.4s forwards}
+@keyframes stampin{
+ 0%{opacity:0;transform:translate(-50%,-50%) rotate(-24deg) scale(3.4)}
+ 14%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(.9)}
+ 20%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.06)}
+ 26%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}
+ 82%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-60%) rotate(-8deg) scale(1)}}
+#flash{left:0;top:0;width:1080px;height:1920px;z-index:55;pointer-events:none;opacity:0}
+.conf{position:absolute;z-index:58;pointer-events:none;will-change:transform}
+#world.shake{animation:shake .5s}
+@keyframes shake{10%,50%,90%{transform:translateX(-14px)}30%,70%{transform:translateX(14px)}}
+
+/* ===== Bas d'écran ===== */
+#toasts{left:40px;top:1272px;width:700px;z-index:45;display:flex;flex-direction:column;gap:10px}
+.toast{align-self:flex-start;padding:10px 26px;border-radius:34px;font-size:30px;font-weight:800;color:#2a1c00;
+  background:linear-gradient(90deg,#ffe08a,#ffb54a);box-shadow:0 6px 18px rgba(0,0,0,.4);animation:tin .4s cubic-bezier(.2,1.4,.4,1),tout .4s 3.4s forwards}
+@keyframes tin{from{opacity:0;transform:translateX(-80px)}}
+@keyframes tout{to{opacity:0;transform:translateX(-80px)}}
+#stats{left:40px;top:1405px;width:1000px;display:flex;gap:16px;z-index:45}
+.stat{flex:1;background:rgba(10,14,38,.8);border:3px solid rgba(255,255,255,.22);border-radius:26px;padding:12px 0 14px;text-align:center}
+.stat b{display:block;font-size:56px;line-height:1.05;font-weight:900;color:#fff}
+.stat span{font-size:26px;font-weight:700;color:#c8cfee}
+.stat.ok b{color:#43e97b}.stat.no b{color:#ff6b7f}.stat.q b{color:#ffd166}
+#vip{left:40px;top:1535px;width:1000px;height:190px;z-index:45;background:rgba(10,14,38,.8);border:3px solid rgba(255,209,102,.55);border-radius:28px;padding:14px 26px}
+#vip .vtitle{font-size:28px;font-weight:900;color:#ffd166;letter-spacing:3px;margin-bottom:6px}
+#vipList{display:grid;grid-template-columns:1fr 1fr;gap:4px 40px;font-size:30px;color:#fff;font-weight:700}
+#vipList.empty{display:block;color:#aab3dd;font-size:30px;padding-top:24px;text-align:center}
+.vrow{display:flex;justify-content:space-between;gap:12px;overflow:hidden}
+.vrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow b{color:#ffd166}
+#cta{left:40px;top:1745px;width:1000px;z-index:45;text-align:center;font-size:36px;font-weight:800;color:#fff;
+  background:linear-gradient(90deg,rgba(106,76,255,.85),rgba(255,84,140,.85));border-radius:40px;padding:16px 10px}
+
+/* ===== Galaxie ===== */
+#galaxyfx{left:0;top:0;width:1080px;height:1920px;z-index:4;opacity:0;transition:opacity 1.2s;pointer-events:none;
+  background:radial-gradient(ellipse at 25% 28%,rgba(153,102,255,.6),transparent 55%),radial-gradient(ellipse at 78% 55%,rgba(60,160,255,.5),transparent 55%),radial-gradient(ellipse at 50% 92%,rgba(255,90,200,.4),transparent 50%);}
+@keyframes nebula{from{filter:hue-rotate(0)}to{filter:hue-rotate(70deg)}}
+#world.galaxy #galaxyfx{opacity:1}
+#galbar{left:40px;top:454px;width:1000px;height:84px;z-index:52;border-radius:42px;display:none;align-items:center;justify-content:center;
+  font-size:38px;font-weight:900;color:#fff;letter-spacing:1px;
+  background:linear-gradient(90deg,#6a4cff,#b58cff,#4dc3ff,#b58cff,#6a4cff);background-size:300% 100%;animation:gslide 3s linear infinite;box-shadow:0 0 30px rgba(140,110,255,.8)}
+#world.galaxy #galbar{display:flex}
+@keyframes gslide{to{background-position:300% 0}}
+
+/* ===== Divers ===== */
+#status{position:absolute;left:14px;bottom:10px;z-index:90;font-size:20px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:14px;opacity:.85}
+#status.hide{display:none}
+#sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;font-size:44px;font-weight:900;color:#fff;border:0;
+  background:linear-gradient(90deg,#6a4cff,#ff548c);padding:28px 48px;border-radius:60px;box-shadow:0 10px 40px rgba(0,0,0,.6);display:none;cursor:pointer}
+#sound.on{display:block;animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.07)}}
+
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="world">
+
+  <svg id="bg" viewBox="0 0 1080 1920" width="1080" height="1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0d1538"/><stop offset=".45" stop-color="#2b3d7d"/>
+        <stop offset=".8" stop-color="#8b72b4"/><stop offset="1" stop-color="#f3a98d"/>
+      </linearGradient>
+      <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2b5252"/><stop offset="1" stop-color="#0c1a22"/>
+      </linearGradient>
+      <radialGradient id="moonglow"><stop offset="0" stop-color="#fff6d6" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lampglow"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1080" height="1100" fill="url(#sky)"/>
+    <circle cx="150" cy="590" r="150" fill="url(#moonglow)"/>
+    <circle cx="150" cy="590" r="54" fill="#fff6d6"/>
+    <circle cx="132" cy="576" r="10" fill="#efe3b9"/><circle cx="170" cy="610" r="14" fill="#efe3b9"/>
+    <polygon points="0,1070 0,905 120,825 260,905 380,785 540,905 700,805 860,893 1000,815 1080,865 1080,1070" fill="#4a4f93" opacity=".85"/>
+    <polygon points="0,1070 0,968 160,908 300,975 460,925 640,985 800,935 940,990 1080,945 1080,1070" fill="#2b2f66"/>
+    <g id="trees"></g>
+    <rect y="1040" width="1080" height="880" fill="url(#gnd)"/>
+    <rect y="1052" width="1080" height="12" fill="#d6d9e6"/>
+    <rect y="1060" width="1080" height="200" fill="#3b3f55"/>
+    <rect y="1258" width="1080" height="12" fill="#d6d9e6"/>
+    <line x1="0" y1="1160" x2="1080" y2="1160" stroke="#f5e08a" stroke-width="6" stroke-dasharray="60 44" opacity=".75"/>
+    <!-- lampadaire -->
+    <circle cx="110" cy="930" r="110" fill="url(#lampglow)"/>
+    <rect x="104" y="930" width="12" height="130" fill="#1b2140"/>
+    <path d="M110 930 Q110 904 142 904" stroke="#1b2140" stroke-width="10" fill="none"/>
+    <circle cx="142" cy="912" r="12" fill="#ffe9a0"/>
+  </svg>
+  <div id="stars" style="left:0;top:0;width:1080px;height:900px"></div>
+  <div class="cloud" style="top:480px;animation-delay:-10s"></div>
+  <div class="cloud" style="top:560px;animation-delay:-45s;transform:scale(.8)"></div>
+  <div id="galaxyfx"></div>
+
+  <svg id="booth" class="think" viewBox="0 0 300 410" width="300" height="410">
+    <defs><clipPath id="winclip"><rect x="40" y="110" width="220" height="146" rx="12"/></clipPath></defs>
+    <circle id="beacon" cx="150" cy="12" r="11" fill="#ff4d6d"/>
+    <rect x="144" y="20" width="12" height="10" fill="#555b78"/>
+    <polygon points="0,90 300,90 276,28 24,28" fill="#233b7a"/>
+    <rect x="24" y="28" width="252" height="12" fill="#fff" opacity=".9"/>
+    <rect x="0" y="84" width="300" height="14" rx="5" fill="#e63950"/>
+    <rect x="22" y="98" width="256" height="312" fill="#efe9dc"/>
+    <rect x="22" y="262" width="256" height="148" fill="#344a86"/>
+    <rect x="22" y="256" width="256" height="10" fill="#1f2d57"/>
+    <rect x="40" y="110" width="220" height="146" rx="12" fill="#262a44"/>
+    <g clip-path="url(#winclip)">
+      <g id="douanier">
+        <path d="M70 262 Q74 214 110 204 L190 204 Q226 214 230 262 Z" fill="#2c4a9a"/>
+        <path d="M132 204 L150 232 L168 204 Z" fill="#fff"/>
+        <path d="M146 214 L154 214 L158 246 L150 256 L142 246 Z" fill="#c8223a"/>
+        <rect x="84" y="212" width="28" height="9" rx="3" fill="#ffd166" transform="rotate(-18 98 216)"/>
+        <rect x="188" y="212" width="28" height="9" rx="3" fill="#ffd166" transform="rotate(18 202 216)"/>
+        <circle cx="196" cy="236" r="7" fill="#ffd166"/>
+        <g id="head">
+          <rect x="138" y="190" width="24" height="18" fill="#e5b48c"/>
+          <circle cx="114" cy="170" r="8" fill="#e9b88f"/><circle cx="186" cy="170" r="8" fill="#e9b88f"/>
+          <ellipse cx="150" cy="168" rx="36" ry="40" fill="#f1c7a1"/>
+          <path d="M112 148 Q112 108 150 106 Q188 108 188 148 Z" fill="#21397a"/>
+          <rect x="112" y="138" width="76" height="10" fill="#142757"/>
+          <circle cx="150" cy="126" r="9" fill="#ffd166"/>
+          <path d="M102 150 Q150 134 198 150 L198 156 Q150 148 102 156 Z" fill="#0f1a3d"/>
+          <g class="eye"><ellipse cx="136" cy="173" rx="8" ry="9" fill="#fff"/><circle class="pupil" cx="137" cy="174" r="4.2" fill="#2a1a10"/></g>
+          <g class="eye"><ellipse cx="164" cy="173" rx="8" ry="9" fill="#fff"/><circle class="pupil" cx="165" cy="174" r="4.2" fill="#2a1a10"/></g>
+          <g class="brow-normal" stroke="#4a2f1c" stroke-width="4.5" stroke-linecap="round"><line x1="127" y1="162" x2="145" y2="159"/><line x1="155" y1="159" x2="173" y2="162"/></g>
+          <g class="brow-angry" stroke="#4a2f1c" stroke-width="5" stroke-linecap="round"><line x1="127" y1="157" x2="146" y2="165"/><line x1="154" y1="165" x2="173" y2="157"/></g>
+          <path d="M150 176 Q155 185 148 187" stroke="#d29d78" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle class="blush" cx="122" cy="190" r="7" fill="#ff8f9a" opacity=".55"/><circle class="blush" cx="178" cy="190" r="7" fill="#ff8f9a" opacity=".55"/>
+          <path d="M126 193 Q139 184 150 191 Q161 184 174 193 Q161 200 150 195 Q139 200 126 193Z" fill="#5a3a22"/>
+          <line class="mouth-neutral" x1="142" y1="205" x2="158" y2="205" stroke="#7a2f2f" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="mouth-smile" d="M138 201 Q150 217 162 201 Z" fill="#7a2f2f"/>
+          <path class="mouth-frown" d="M140 209 Q150 198 160 209" stroke="#7a2f2f" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </g>
+        <g id="arm">
+          <line x1="222" y1="240" x2="246" y2="198" stroke="#2c4a9a" stroke-width="28" stroke-linecap="round"/>
+          <circle cx="248" cy="192" r="14" fill="#f1c7a1"/>
+          <rect x="238" y="150" width="22" height="30" rx="3" fill="#444b66"/>
+          <rect x="242" y="132" width="14" height="22" rx="6" fill="#c8223a"/>
+        </g>
+      </g>
+      <polygon points="40,110 120,110 70,256 40,256" fill="#fff" opacity=".08"/>
+    </g>
+    <rect x="40" y="110" width="220" height="146" rx="12" fill="none" stroke="#1f2d57" stroke-width="8"/>
+    <rect x="76" y="296" width="148" height="64" rx="12" fill="#fff"/>
+    <text x="150" y="342" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="38" fill="#233b7a">DOUANE</text>
+    <rect x="86" y="366" width="42" height="8" fill="#233b7a"/><rect x="129" y="366" width="42" height="8" fill="#fff"/><rect x="172" y="366" width="42" height="8" fill="#e63950"/>
+  </svg>
+  <div id="dsay"></div>
+
+  <div id="gate" class="closed">
+    <div class="gpost"></div>
+    <div class="gwrap"><div class="gpanel"></div></div>
+    <div class="gbeam"><i class="lamp l1"></i><i class="lamp l2"></i></div>
+  </div>
+
+  <div id="road"></div>
+
+  <div id="banner">
+    <div class="title"><em>🛂</em><b>STORY DOUANE</b></div>
+    <div class="rules">
+      <div class="rule"><i>🌹</i><b>1 Rose</b><span>= 1 place</span></div>
+      <div class="rule"><i>🍩</i><b>1 Donut</b><span>= 10 places</span></div>
+      <div class="rule gal"><i>🌌</i><b>1 Galaxie</b><span>= tout le monde passe</span></div>
+    </div>
+  </div>
+  <div id="galbar">🌌 GALAXIE ! TOUT LE MONDE PASSE · <span id="galTime" style="margin-left:12px">0:00</span></div>
+
+  <div id="toasts"></div>
+  <div id="stats">
+    <div class="stat ok"><b id="sAcc">0</b><span>✅ Acceptés</span></div>
+    <div class="stat no"><b id="sRef">0</b><span>❌ Refusés</span></div>
+    <div class="stat q"><b id="sQ">0</b><span>🚗 En file</span></div>
+  </div>
+  <div id="vip"><div class="vtitle">⭐ PLACES VIP</div><div id="vipList" class="empty"></div></div>
+  <div id="cta">💬 Écris un commentaire pour passer la douane !</div>
+
+  <div id="stamp"><div class="word"></div><div class="reason"></div></div>
+  <div id="flash"></div>
+</div>
+<button id="sound">🔊 Toucher pour activer la musique</button>
+<div id="status"></div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   RÉGLAGES (tu peux aussi les passer dans l'URL, ex. ?acceptRate=0.7&galaxy=60)
+   ========================================================= */
+const params = new URLSearchParams(location.search);
+const num = (k, d) => params.has(k) ? +params.get(k) : d;
+const CFG = {
+  rosePlaces: num('rose', 1),       // 1 rose  = 1 place
+  donutPlaces: num('donut', 10),    // 1 donut = 10 places
+  galaxySeconds: num('galaxy', 45), // durée "tout le monde passe" par galaxie
+  acceptRate: num('acceptRate', 0.6),
+  thinkMs: num('think', 1700),
+  maxQueue: num('maxQueue', 40),
+  maxPerUser: num('perUser', 2),    // commentaires en attente max par personne
+  musicVol: num('music', 1) ,       // 0 = pas de musique
+  voice: num('voice', 1),           // 0 = le douanier ne parle pas
+};
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const world = $('#world'), road = $('#road');
+
+/* ---------- mise à l'échelle 1080x1920 ---------- */
+function fit() {
+  const s = Math.min(innerWidth / 1080, innerHeight / 1920);
+  $('#stage').style.transform = `translate(${(innerWidth - 1080 * s) / 2}px,${(innerHeight - 1920 * s) / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+
+/* ---------- décor ---------- */
+(function decor() {
+  const st = $('#stars');
+  for (let i = 0; i < 24; i++) {
+    const s = document.createElement('i'), z = rand(2, 5);
+    s.style.cssText = `left:${rand(0, 1080)}px;top:${rand(0, 820)}px;width:${z}px;height:${z}px;animation-delay:${rand(0, 4)}s;animation-duration:${rand(2, 5)}s`;
+    st.appendChild(s);
+  }
+  let t = '';
+  for (let i = 0; i < 16; i++) {
+    const x = rand(10, 1070), h = rand(70, 140), w = h * .45;
+    t += `<polygon points="${x},${1066 - h} ${x - w / 2},${1066} ${x + w / 2},${1066}" fill="#16223f"/><rect x="${x - 4}" y="1062" width="8" height="10" fill="#0e1630"/>`;
+  }
+  $('#trees').innerHTML = t;
+})();
+
+/* =========================================================
+   SON : musique douce générée en direct (aucun fichier, donc aucun droit d'auteur)
+   ========================================================= */
+const Snd = (() => {
+  let ctx, master, music, sfxG, reverb, started = false, timer, nextBar = 0, barIdx = 0, muted = false;
+  const BPM = 64, BEAT = 60 / BPM, BAR = BEAT * 4;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  // Do maj7 - La m7 - Fa maj7 - Sol 6 (notes MIDI)
+  const CHORDS = [[48, 55, 59, 64], [45, 55, 60, 64], [41, 52, 57, 64], [43, 50, 59, 64]];
+  const PENTA = [60, 62, 64, 67, 69, 72, 74, 76];
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = .9; master.connect(ctx.destination);
+    sfxG = ctx.createGain(); sfxG.gain.value = .8; sfxG.connect(master);
+    music = ctx.createGain(); music.gain.value = .5 * CFG.musicVol;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    music.connect(lp); lp.connect(master);
+    const len = ctx.sampleRate * 3, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    reverb = ctx.createConvolver(); reverb.buffer = buf;
+    const wet = ctx.createGain(); wet.gain.value = .6;
+    music.connect(reverb); reverb.connect(wet); wet.connect(master);
+  }
+  function env(g, t, a, peak, dur) {
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  }
+  function pad(m, t, dur) {
+    [['sine', 0], ['triangle', 6]].forEach(([type, det]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = mtof(m); o.detune.value = det;
+      env(g, t, 1.3, .045, dur);
+      o.connect(g); g.connect(music); o.start(t); o.stop(t + dur + .1);
+    });
+  }
+  function pluck(m, t, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = mtof(m);
+    env(g, t, .012, vol, 1.8);
+    o.connect(g); g.connect(music); o.start(t); o.stop(t + 1.9);
+  }
+  function bar(t, i) {
+    const ch = CHORDS[i % 4];
+    ch.forEach(m => pad(m, t, BAR + 1.4));
+    pluck(ch[0] - 12, t, .16);                    // basse
+    for (let s = 0; s < 8; s++) {
+      const tt = t + s * BEAT / 2;
+      if (!(s % 2 === 0 || Math.random() < .3) || Math.random() < .25) continue;
+      const m = Math.random() < .6 ? ch[1 + Math.floor(Math.random() * 3)] + 12 : pick(PENTA);
+      pluck(m, tt, .1 + Math.random() * .05);
+    }
+  }
+  function schedule() { while (nextBar < ctx.currentTime + 1.6) { bar(nextBar, barIdx++); nextBar += BAR; } }
+  function start() {
+    try { init(); ctx.resume(); } catch (e) { return false; }
+    if (!started && CFG.musicVol > 0) { started = true; nextBar = ctx.currentTime + .2; schedule(); timer = setInterval(schedule, 300); }
+    return ctx.state === 'running';
+  }
+  const state = () => ctx ? ctx.state : 'none';
+
+  /* effets */
+  function tone(f, t, dur, type = 'sine', vol = .2, glide) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(glide, t + dur);
+    env(g, t, .015, vol, dur);
+    o.connect(g); g.connect(sfxG); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(t, dur, vol, freq, q = 1) {
+    if (!ctx) return;
+    const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(); s.buffer = b;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); env(g, t, .02, vol, dur);
+    s.connect(f); f.connect(g); g.connect(sfxG); s.start(t);
+  }
+  const T = () => ctx ? ctx.currentTime : 0;
+  const thud = t => { tone(150, t, .28, 'sine', .55, 50); noise(t, .09, .25, 1100); };
+  return {
+    start, state, init,
+    toggle() { muted = !muted; if (music) music.gain.value = muted ? 0 : .5 * CFG.musicVol; },
+    pop() { const t = T(); tone(520, t, .15, 'sine', .12, 880); },
+    brake() { noise(T(), .4, .08, 2600, .8); },
+    car() { noise(T(), 1.4, .04, 300, .7); },
+    gate() { const t = T(); noise(t, .7, .09, 500, 1.2); tone(110, t, .6, 'sawtooth', .04, 160); },
+    accept() { const t = T(); thud(t); tone(784, t + .06, .55, 'triangle', .2); tone(1047, t + .18, .8, 'triangle', .2); tone(1568, t + .32, .9, 'sine', .09); },
+    refuse() { const t = T(); thud(t); tone(220, t + .06, .4, 'square', .07, 150); tone(165, t + .32, .55, 'square', .07, 105); },
+    gift() { const t = T(); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * .07, .6, 'sine', .12)); },
+    galaxy() { const t = T(); [392, 494, 587, 784, 988].forEach((f, i) => tone(f, t + i * .12, 2.2, 'triangle', .13)); noise(t, 1.6, .1, 900, .6); },
+  };
+})();
+
+/* ---------- activation de la musique (les navigateurs exigent un clic) ---------- */
+const soundBtn = $('#sound');
+function checkSound() {
+  if (CFG.musicVol <= 0) { soundBtn.classList.remove('on'); return; }
+  soundBtn.classList.toggle('on', Snd.state() !== 'running');
+}
+// iOS : audio ignoré par le bouton silencieux sauf session « playback » (Safari 16.4+)
+function unlockIOSAudio() { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} }
+function userStart() { unlockIOSAudio(); Snd.start(); Voice.prime(); setTimeout(checkSound, 200); }
+// iOS n'accepte de débloquer l'audio que sur touchend / click (pas sur touchstart seul)
+['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, userStart, { once: false, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { Snd.start(); } catch (_) {} setTimeout(checkSound, 300); } });
+Snd.start(); setTimeout(checkSound, 600);
+
+/* =========================================================
+   VOIX DU DOUANIER (synthèse vocale du navigateur, voix d'homme en français)
+   ========================================================= */
+const Voice = (() => {
+  const ok = CFG.voice > 0 && 'speechSynthesis' in window;
+  const MALE = /paul|henri|claude|thomas|antoine|remy|rémy|nicolas|mathieu|guillaume|jerome|jérôme|male|homme|daniel/i;
+  let voice = null, deep = false;
+  function load() {
+    if (!ok) return;
+    const fr = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang));
+    voice = fr.find(v => MALE.test(v.name)) || fr[0] || null;
+    deep = !(voice && MALE.test(voice.name)); // pas de voix d'homme trouvée : on baisse la hauteur
+  }
+  if (ok) { load(); speechSynthesis.onvoiceschanged = load; }
+  const clean = t => t.replace(/https?:\/\/\S+|www\.\S+/gi, ' lien ').replace(/[@#_]/g, ' ')
+    .replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, ' ').replace(/(.)\1{3,}/gu, '$1$1').replace(/\s+/g, ' ').trim();
+  // lit le texte ; la promesse se termine à la fin de la lecture (ou après maxMs)
+  function say(text, maxMs = 7000) {
+    return new Promise(res => {
+      const s = clean(text || '');
+      if (!ok || !s) return res();
+      try {
+        const u = new SpeechSynthesisUtterance(s);
+        if (!voice) load();
+        u.lang = 'fr-FR'; if (voice) u.voice = voice;
+        u.pitch = deep ? .55 : .85; u.rate = .98; u.volume = 1;
+        let done = false; const fin = () => { if (!done) { done = true; res(); } };
+        u.onend = fin; u.onerror = fin; setTimeout(fin, maxMs);
+        speechSynthesis.speak(u);
+      } catch (e) { res(); }
+    });
+  }
+  let primed = false;
+  // iOS : la synthèse vocale doit être amorcée une première fois par un geste de l'utilisateur
+  function prime() {
+    if (!ok || primed) return; primed = true;
+    try { const u = new SpeechSynthesisUtterance('.'); u.volume = 0; u.lang = 'fr-FR'; speechSynthesis.speak(u); } catch (e) {}
+  }
+  return { say, prime, enabled: ok };
+})();
+function sayV(t) { say(t); if (queue.length <= 8) Voice.say(t, 3000); }
+
+/* =========================================================
+   LOGIQUE DU JEU
+   ========================================================= */
+const queue = [];
+const stats = { acc: 0, ref: 0 };
+const places = new Map();          // pseudo -> {n, name}
+const lastText = new Map();        // pseudo -> dernier texte
+let galaxyUntil = 0, galTimer = null, running = false, passing = 0, gateOpen = false;
+const isGalaxy = () => Date.now() < galaxyUntil;
+const speed = () => Math.max(.45, 1 - queue.length * .06);
+
+/* ----- phrases du douanier : grandes réserves, jamais deux fois la même d'affilée ----- */
+const bag = arr => {
+  let q = [], last = null;
+  return () => {
+    if (!q.length) {
+      q = [...arr].sort(() => Math.random() - .5);
+      if (q.length > 1 && q[q.length - 1] === last) [q[0], q[q.length - 1]] = [q[q.length - 1], q[0]];
+    }
+    return (last = q.pop());
+  };
+};
+const POOL = {};
+const bank = k => (POOL[k] || (POOL[k] = bag(BANK[k])))();
+const ctxBag = (i, k) => POOL['c' + i + k] || (POOL['c' + i + k] = bag(CONTEXTS[i][k]));
+const fill = (s, it, lieu = '') => s.replace(/\{nom\}/g, it.nick.slice(0, 16)).replace(/\{lieu\}/g, lieu);
+
+const BANK = {
+  think: ['Hmm… voyons ça 🧐', 'Vos papiers, {nom}, s’il vous plaît !', 'Je regarde le dossier…', 'Contrôle en cours…', 'Qu’avez-vous à déclarer ?',
+    'Ouvrez le coffre, {nom}…', 'Je vérifie vos tampons…', 'Ça sent le dossier compliqué…', 'Un instant, je consulte le règlement.',
+    'Hmm, {nom}, votre tête me dit quelque chose…', 'Je rate ma pause café pour vous, {nom}…', 'Voyons si tout est en ordre…'],
+  okLine: ['Passez, bonne route !', 'Allez, circulez, {nom} !', 'Tout est en règle, filez !', 'Bon voyage, {nom} !', 'Ça passe pour cette fois !',
+    'Dossier validé, bravo !', 'Tamponné ! Bonne soirée.', 'Je ferme les yeux, passez vite !', 'Vous avez l’air honnête, passez.',
+    'Et hop, la barrière s’ouvre !', 'Rien à signaler, {nom}. Avancez !', 'Allez, je suis de bonne humeur !', 'C’est bon pour moi, bon vent !',
+    'Félicitations, vous passez la frontière !'],
+  noLine: ['Demi-tour, {nom} !', 'Interdit de passer !', 'Pas de ça ici !', 'Refusé, {nom} !', 'Il manque un tampon, au revoir.',
+    'Ça ne passera pas aujourd’hui.', 'Reculez, s’il vous plaît !', 'Je ne peux rien pour vous, {nom}.', 'La frontière est fermée pour vous.',
+    'Retournez d’où vous venez !', 'Non, non et non !', 'Votre dossier ne me plaît pas.', 'Désolé, c’est le règlement.', 'Allez voir ailleurs, {nom} !'],
+  okReason: ['Papiers en règle', 'Bonne vibe, vous passez !', 'Sourire validé', 'Passeport impeccable', 'Rien à déclarer', 'Commentaire certifié conforme',
+    'Contrôle OK, bon voyage !', 'Dossier complet et propre', 'Photo enfin ressemblante', 'Visa tamponné', 'Bagages vérifiés, tout va bien',
+    'Air honnête confirmé', 'Style douanier approuvé', 'Mention très bien', 'Douanier de bonne humeur', 'Aucune marchandise suspecte'],
+  noReason: ['Passeport périmé', 'Photo non ressemblante', 'Pas de sourire détecté', 'Bagage suspect 🧳', 'Tampon manquant', 'Il manque un document',
+    'Trop louche pour moi', 'Visa expiré', 'Signature illisible', 'Valise trop lourde', 'Douanier de mauvaise humeur', 'Dossier incomplet',
+    'Pas de réservation d’hôtel', 'Tampon à l’envers', 'Pièce d’identité trop floue', 'Quelque chose cloche…'],
+  vipR: ['⭐ Place VIP utilisée', '⭐ Laissez-passer VIP', '⭐ Coupe-file validé', '⭐ Invité d’honneur'],
+  vipL: ['Un VIP ! Le tapis rouge, {nom} !', 'Coupe-file validé, entrez {nom} !', 'Pour vous, la barrière s’ouvre toute seule !', 'Ah, un habitué du luxe ! Passez.'],
+  galR: ['🌌 Galaxie : tout le monde passe !', '🌌 Amnistie générale !', '🌌 Frontière ouverte pour tous !', '🌌 La galaxie a parlé !'],
+  galL: ['Ordre de la galaxie : tout le monde passe !', 'Barrière ouverte, je n’ai pas le choix !', 'Merci la galaxie, c’est la fête !', 'Frontière ouverte, circulez tous !'],
+  linkR: ['Publicité interdite à la frontière', 'Lien suspect saisi', 'Pas de pub à la douane !', 'Colis piégé : lien confisqué'],
+  linkL: ['Pas de pub ici, {nom} !', 'Je confisque ce lien, circulez.', 'La douane ne fait pas de promotion !'],
+  badR: ['Langage interdit en zone douanière', 'Insulte déclarée : refusé', 'Bouche à laver au savon', 'Politesse obligatoire'],
+  badL: ['On se calme, {nom} !', 'Un peu de respect pour l’uniforme !', 'Je note votre langage…'],
+  shortR: ['Dossier incomplet', 'Message trop court', 'Une lettre ? Il en faut plus', 'Remplissez le formulaire'],
+  shortL: ['Soyez plus bavard, {nom} !', 'Ça fait court comme dossier.', 'Il faut au moins un mot, {nom} !'],
+  spamR: ['Document illisible (spam)', 'Trop de lettres répétées', 'Le clavier a glissé ?'],
+  spamL: ['Votre clavier est coincé, {nom} ?', 'Illisible ! Recommencez.', 'Je ne lis pas le chat, moi !'],
+  dupR: ['Doublon : déjà tamponné !', 'Déjà vu, déjà refusé', 'Copier-coller détecté'],
+  dupL: ['Vous êtes déjà passé, {nom} !', 'Ce dossier, je l’ai déjà vu.', 'Pas deux fois le même, {nom} !'],
+  capsR: ['On ne crie pas à la douane', 'Majuscules confisquées', 'Voix trop forte, refusé'],
+  capsL: ['Pas besoin de crier, {nom} !', 'Je ne suis pas sourd !', 'Baissez d’un ton, s’il vous plaît.'],
+};
+
+// réponses adaptées au contenu du commentaire
+const CONTEXTS = [
+  { re: /\b(bonjour|bonsoir|salut|coucou|hello|hey|slt|cc)\b/i,
+    okR: ['Politesse détectée, c’est rare !', 'Un bonjour ? Bien élevé !', 'Salutations reçues et validées'],
+    okL: ['Bonsoir {nom} ! Ça fait plaisir, passez !', 'Un salut poli, c’est tamponné !', 'Enfin quelqu’un de bien élevé !'],
+    noR: ['Poli, mais le visa a expiré', 'Gentil, mais sans papiers', 'Bonjour ne remplace pas un passeport'],
+    noL: ['Bonjour {nom}… mais c’est non quand même.', 'Vous êtes poli, mais le règlement reste le règlement.', 'Merci du salut, mais demi-tour !'] },
+  { re: /\?/,
+    okR: ['Question recevable', 'Bonne question, circulez !', 'Curiosité autorisée'],
+    okL: ['Bonne question {nom}, passez y réfléchir !', 'Je ne réponds pas, mais je vous laisse passer.', 'Question validée, avancez !'],
+    noR: ['Ici, c’est moi qui questionne', 'Question hors formulaire', 'Guichet des questions fermé'],
+    noL: ['Les questions, c’est au guichet 12. Fermé.', 'Ici c’est moi qui pose les questions !', 'Pas de réponse, {nom}, et pas de passage !'] },
+  { re: /(laiss\w* moi passer|je veux passer|moi je passe|je passe|ouvre|ouvrez|laissez passer)/i,
+    okR: ['Insistance récompensée', 'Vous le voulez tant, allez-y', 'Persévérance tamponnée'],
+    okL: ['Bon, vous avez gagné, {nom}, passez !', 'Quelle insistance ! Allez, filez.', 'Vous me fatiguez, passez !'],
+    noR: ['Plus on insiste, moins je tamponne', 'Pas de passe-droit !', 'La patience est une vertu'],
+    noL: ['Plus vous insistez, moins je tamponne, {nom} !', 'Pas de passe-droit à ma frontière !', 'Faites la queue comme tout le monde !'] },
+  { re: /(caf[ée]|croissant|pizza|kebab|burger|pain|baguette|bi[èe]re|th[ée]|chocolat|g[aâ]teau|manger|faim|fromage|vin)/i,
+    okR: ['Pot-de-vin comestible accepté', 'Corruption gourmande tolérée', 'Ça m’a donné faim, passez'],
+    okL: ['Pour moi ? Je ne dis pas non, passez {nom} !', 'Mon estomac a voté oui !', 'Gardez-m’en un morceau, et passez !'],
+    noR: ['Tentative de corruption détectée', 'On n’achète pas un douanier', 'Régime sans pot-de-vin'],
+    noL: ['Vous croyez m’acheter, {nom} ? …Non.', 'Je suis incorruptible, mais j’ai faim.', 'Pas de nourriture à la frontière !'] },
+  { re: /(❤|💖|💕|😍|🥰|love|je t['’]aime|bisou|bisous|😘)/i,
+    okR: ['Trop de gentillesse, je craque', 'Cœur validé', 'Amour déclaré, rien d’illégal'],
+    okL: ['Oh {nom}, vous allez me faire rougir !', 'Moi aussi je vous aime bien, passez !', 'Un cœur ? Tamponné deux fois !'],
+    noR: ['Pas de sentiments en service', 'Séduction de douanier interdite', 'Cœur non déclaré'],
+    noL: ['Je suis en service, {nom} !', 'Ne me faites pas les yeux doux !', 'Mon cœur est pris par le règlement.'] },
+  { re: /(mdr|lol|haha|hihi|ptdr|😂|🤣)/i,
+    okR: ['Bon rire, bon passage', 'Humour déclaré, rien d’illégal', 'Rire certifié conforme'],
+    okL: ['Ha ha, vous m’avez eu, {nom} ! Passez !', 'Un douanier qui rit, c’est un douanier qui tamponne.', 'Allez, vous êtes drôle, passez !'],
+    noR: ['Rire non déclaré', 'Trop de rire, trop suspect', 'Pas de rigolade à la frontière'],
+    noL: ['Il n’y a rien de drôle, {nom} !', 'Je ne ris jamais en service.', 'Vous vous moquez de moi ?'] },
+  { re: /(trop fort|g[ée]nial|super|bravo|incroyable|le meilleur|j['’]adore|top|chouette|cool)/i,
+    okR: ['Compliment intercepté, flatteur !', 'Flatterie acceptée', 'Les compliments aident'],
+    okL: ['Merci {nom}, ça me touche, passez !', 'Vous êtes trop gentil, avancez !', 'La flatterie fonctionne un peu…'],
+    noR: ['La flatterie ne paie pas ici', 'Compliment hors taxes', 'Trop beau pour être honnête'],
+    noL: ['Merci, mais ça ne marchera pas, {nom}.', 'La flatterie, c’est une marchandise suspecte.', 'Gentil, mais refusé quand même !'] },
+  { re: /(douanier|monsieur|m['’]sieur|chef|patron)/i,
+    okR: ['Respect de l’autorité noté', 'On me parle bien, ça change !', 'Titre reconnu'],
+    okL: ['Voilà quelqu’un qui sait parler à un douanier !', 'Oui, c’est bien moi, {nom}. Passez !', 'Respect, je vous laisse avancer.'],
+    noR: ['Pas de lèche à la douane', 'Je ne suis pas votre chef', 'Cirage de bottes refusé'],
+    noL: ['Inutile de me cirer les bottes, {nom} !', 'Même poli, c’est non !', 'Je suis un douanier, pas un taxi.'] },
+  { re: /(?:je viens de|je viens d['’]|j['’]habite (?:à |a |en |au )?|depuis )([a-zà-ÿ\-]{3,})/i, lieu: true,
+    okR: ['Bienvenue depuis {lieu} !', '{lieu} : région approuvée', 'Passeport {lieu} validé'],
+    okL: ['Ah, {lieu} ! Belle région, passez !', 'Vous venez de {lieu} ? Bienvenue chez nous.', '{lieu}, ça me rappelle des vacances. Passez !'],
+    noR: ['Pas de visa pour {lieu}', 'Trop loin de {lieu}…', '{lieu} : frontière fermée'],
+    noL: ['{lieu} ? Jamais entendu parler. Refusé !', 'Retournez à {lieu}, {nom} !', 'Je n’ai pas le tampon pour {lieu}.'] },
+];
+const LIEU_STOP = /^(fini|finir|manger|rentrer|arriver|voir|faire|rejoindre|commencer|lancer|me|te|le|la|les|un|une|mon|ma|ce|cette|ça|ca|se|quelques|plusieurs|toujours|longtemps)/i;
+const BAD = /\b(nul|nulle|con|conne|connard|merde|ntm|fdp|pute|salope|encul\w*|batard|bouffon|ftg)\b/i;
+const GOOD = /(merci|bonjour|bonsoir|salut|coucou|bravo|love|gg|stp|svp|bonne|belle|super|g[ée]nial|top|❤|🔥|😍|🥰|👏|😂|🤣|🙏|💪|✨)/i;
+
+/* ----- arrivée d'un commentaire ----- */
+function addComment(m) {
+  const user = String(m.user || m.nick || 'inconnu').toLowerCase();
+  let text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (!text) return;
+  if (queue.length >= CFG.maxQueue) return;
+  if (queue.filter(q => q.user === user).length >= CFG.maxPerUser) return;
+  queue.push({ user, nick: String(m.nick || m.user || 'inconnu').slice(0, 24), text, avatar: m.avatar || '' });
+  renderStats();
+  if (!running) loop();
+}
+
+/* ----- cadeaux ----- */
+function handleGift(g) {
+  const name = String(g.giftName || '').toLowerCase();
+  const n = Math.max(1, Math.floor(+g.count || 1));
+  const who = String(g.nick || g.user || 'quelqu’un').slice(0, 24);
+  const key = String(g.user || who).toLowerCase();
+  if (/galax/.test(name)) { startGalaxy(who, n); return; }
+  let gain = 0, label = '';
+  if (/donut|doughnut|beignet/.test(name)) { gain = n * CFG.donutPlaces; label = '🍩 ' + (n > 1 ? n + ' Donuts' : 'Donut'); }
+  else if (/\brose\b/.test(name)) { gain = n * CFG.rosePlaces; label = '🌹 ' + (n > 1 ? n + ' Roses' : 'Rose'); }
+  if (!gain) return;
+  const p = places.get(key) || { n: 0, name: who };
+  p.n += gain; p.name = who; places.set(key, p);
+  renderVip(); Snd.gift();
+  toast(`${label} · ${who} gagne +${gain} place${gain > 1 ? 's' : ''} !`);
+}
+
+function startGalaxy(who, n = 1) {
+  const now = Date.now();
+  galaxyUntil = (galaxyUntil > now ? galaxyUntil : now) + CFG.galaxySeconds * 1000 * n;
+  world.classList.add('galaxy');
+  setGate(true); Snd.galaxy();
+  toast(`🌌 ${who} lance la GALAXIE : tout le monde passe !`);
+  clearInterval(galTimer);
+  const upd = () => {
+    const left = Math.max(0, Math.ceil((galaxyUntil - Date.now()) / 1000));
+    $('#galTime').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    if (left <= 0) {
+      clearInterval(galTimer); world.classList.remove('galaxy');
+      if (!passing) setGate(false);
+    }
+  };
+  upd(); galTimer = setInterval(upd, 250);
+}
+
+/* ----- interface ----- */
+function renderStats() { $('#sAcc').textContent = stats.acc; $('#sRef').textContent = stats.ref; $('#sQ').textContent = queue.length; }
+function renderVip() {
+  const arr = [...places.values()].filter(v => v.n > 0).sort((a, b) => b.n - a.n).slice(0, 6);
+  const box = $('#vipList'); box.replaceChildren();
+  if (!arr.length) { box.className = 'empty'; box.textContent = 'Offre une 🌹 ou un 🍩 pour passer direct !'; return; }
+  box.className = '';
+  arr.forEach(v => {
+    const r = document.createElement('div'); r.className = 'vrow';
+    const a = document.createElement('span'); a.textContent = '@' + v.name;
+    const b = document.createElement('b'); b.textContent = '×' + v.n;
+    r.append(a, b); box.append(r);
+  });
+}
+function toast(t) {
+  const box = $('#toasts'), el = document.createElement('div');
+  el.className = 'toast'; el.textContent = t; box.appendChild(el);
+  while (box.children.length > 2) box.firstChild.remove();
+  setTimeout(() => el.remove(), 3900);
+}
+const booth = $('#booth');
+function mood(m) { booth.classList.remove('think', 'ok', 'no'); if (m) booth.classList.add(m); }
+function say(t) { const s = $('#dsay'); s.textContent = t; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+function armSlam() { const a = $('#arm'); a.classList.remove('slam'); void a.getBoundingClientRect(); a.classList.add('slam'); }
+function setGate(open) {
+  const g = $('#gate');
+  if (open !== gateOpen) { gateOpen = open; Snd.gate(); }
+  g.classList.toggle('open', open);
+}
+function alarm() { const g = $('#gate'); g.classList.remove('alarm'); void g.offsetWidth; g.classList.add('alarm'); }
+function showStamp(ok, reason) {
+  const st = $('#stamp');
+  st.className = ''; st.querySelector('.word').textContent = ok ? 'ACCEPTÉ ✅' : 'REFUSÉ ❌';
+  st.querySelector('.reason').textContent = reason;
+  void st.offsetWidth; st.classList.add(ok ? 'ok' : 'no', 'show');
+}
+function flash(color) {
+  const f = $('#flash');
+  f.style.background = `radial-gradient(circle at 50% 55%, ${color}99, ${color}00 70%)`;
+  f.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 700 });
+}
+function shake() { world.classList.remove('shake'); void world.offsetWidth; world.classList.add('shake'); setTimeout(() => world.classList.remove('shake'), 520); }
+function burst(x, y, items, count) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('i'), it = pick(items), ang = rand(-Math.PI * .95, -Math.PI * .05), d = rand(160, 440);
+    el.className = 'conf';
+    if (it.startsWith('#')) { const s = rand(12, 26); el.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s * .55}px;background:${it};border-radius:3px`; }
+    else { el.textContent = it; el.style.cssText = `left:${x}px;top:${y}px;font-size:${rand(36, 64)}px;font-style:normal`; }
+    world.appendChild(el);
+    const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d;
+    el.animate([
+      { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+      { transform: `translate(${dx}px,${dy}px) rotate(${rand(120, 480)}deg)`, opacity: 1, offset: .55 },
+      { transform: `translate(${dx * 1.15}px,${dy + 300}px) rotate(${rand(500, 900)}deg)`, opacity: 0 }
+    ], { duration: rand(1200, 1900), easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => el.remove();
+  }
+}
+function floatEmoji(car, e) {
+  const el = document.createElement('div'); el.className = 'float'; el.textContent = e;
+  el.style.cssText = 'left:312px;top:0px'; car.appendChild(el);
+  el.animate([{ transform: 'translateY(0) scale(.4)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(-120px) scale(1.2)', opacity: 0 }], { duration: 1600 }).onfinish = () => el.remove();
+}
+
+/* ----- voiture ----- */
+const COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa', '#f783ac', '#38d9a9', '#e8590c', '#748ffc'];
+const FACES = ['🙂', '😄', '😎', '🤓', '🥸', '😏', '🤠', '😊', '🧐', '😃', '🥳', '😇'];
+function buildCar(it) {
+  const color = pick(COLORS), car = document.createElement('div');
+  car.className = 'car';
+  car.innerHTML = `
+  <div class="carbody">
+    <svg class="carsvg" viewBox="0 0 300 150" width="300" height="150">
+      <ellipse cx="150" cy="146" rx="136" ry="6" fill="rgba(0,0,0,.35)"/>
+      <path d="M12 112 Q10 88 36 84 L66 82 L98 22 Q102 12 114 12 L204 12 Q216 12 222 22 L250 82 L272 88 Q292 94 292 114 L292 126 Q292 130 286 130 L18 130 Q12 130 12 124 Z" fill="${color}"/>
+      <path d="M84 80 L108 30 Q110 26 116 26 L198 26 Q204 26 207 31 L230 80 Z" fill="#bfe6ff" opacity=".92"/>
+      <path d="M66 82 L250 82" stroke="rgba(0,0,0,.18)" stroke-width="3"/>
+      <rect x="264" y="98" width="26" height="12" rx="5" fill="#fff3a6"/>
+      <rect x="12" y="98" width="14" height="12" rx="4" fill="#ff4d4d"/>
+      <circle cx="62" cy="124" r="30" fill="#14172b"/><circle cx="238" cy="124" r="30" fill="#14172b"/>
+    </svg>
+    <div class="driver"><div class="shirt"></div><div class="face"></div></div>
+    <div class="plate"></div>
+    <div class="wheel w1"></div><div class="wheel w2"></div>
+  </div>
+  <div class="bubble"><div class="tag"></div><div class="who"></div><div class="txt"></div><i class="tail"></i></div>`;
+  car.querySelector('.shirt').style.background = pick(['#2b8a3e', '#364fc7', '#c2255c', '#e67700', '#5f3dc4', '#1098ad']);
+  const face = car.querySelector('.face');
+  if (it.avatar && /^https?:\/\//i.test(it.avatar)) {
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = it.avatar;
+    img.onerror = () => { face.replaceChildren(); face.textContent = pick(FACES); };
+    face.appendChild(img);
+  } else face.textContent = pick(FACES);
+  car.querySelector('.plate').textContent = (it.nick.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 8) || 'TIKTOK').toUpperCase();
+  car.querySelector('.who').textContent = '@' + it.nick;
+  const tx = car.querySelector('.txt'); tx.textContent = it.text;
+  tx.style.fontSize = it.text.length > 80 ? '32px' : it.text.length > 50 ? '38px' : '46px';
+  return car;
+}
+function setFace(car, e) { const f = car.querySelector('.face'); if (!f.querySelector('img') || !f.querySelector('img').complete) f.textContent = e; }
+function move(el, from, to, ms, easing) {
+  return new Promise(res => {
+    const a = el.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: ms, easing, fill: 'forwards' });
+    a.onfinish = () => { el.style.transform = `translateX(${to}px)`; a.cancel(); res(); };
+  });
+}
+
+/* ----- jugement ----- */
+function pickContext(it) {
+  const hits = [];
+  CONTEXTS.forEach((c, i) => {
+    const m = c.re.exec(it.text); if (!m) return;
+    let lieu = '';
+    if (c.lieu) { lieu = (m[1] || '').trim(); if (!lieu || LIEU_STOP.test(lieu)) return; lieu = lieu[0].toUpperCase() + lieu.slice(1); }
+    hits.push({ i, lieu });
+  });
+  return hits.length ? pick(hits) : null;
+}
+function verdictText(it, ok) {
+  const h = pickContext(it);
+  if (h && Math.random() < .75) {
+    return { reason: fill(ctxBag(h.i, ok ? 'okR' : 'noR')(), it, h.lieu), line: fill(ctxBag(h.i, ok ? 'okL' : 'noL')(), it, h.lieu) };
+  }
+  return { reason: fill(bank(ok ? 'okReason' : 'noReason'), it), line: fill(bank(ok ? 'okLine' : 'noLine'), it) };
+}
+const refuse = (it, k) => ({ ok: false, reason: fill(bank(k + 'R'), it), line: fill(bank(k + 'L'), it) });
+
+function decide(it) {
+  if (isGalaxy()) return { ok: true, tag: 'galaxy', reason: bank('galR'), line: fill(bank('galL'), it) };
+  const p = places.get(it.user);
+  if (p && p.n > 0) {
+    p.n--; const left = p.n; if (!left) places.delete(it.user); renderVip();
+    return { ok: true, tag: 'vip', reason: bank('vipR') + (left ? ` (reste ${left})` : ''), line: fill(bank('vipL'), it) };
+  }
+  const t = it.text, letters = t.replace(/[^\p{L}]/gu, '');
+  const prev = lastText.get(it.user); lastText.set(it.user, t.toLowerCase());
+  if (/https?:|www\.|\.(com|fr|net|ly)\b/i.test(t)) return refuse(it, 'link');
+  if (BAD.test(t)) return refuse(it, 'bad');
+  if (letters.length < 2 && !/\p{Extended_Pictographic}/u.test(t)) return refuse(it, 'short');
+  if (/(.)\1{6,}/u.test(t)) return refuse(it, 'spam');
+  if (prev && prev === t.toLowerCase()) return refuse(it, 'dup');
+  if (letters.length >= 6 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) return refuse(it, 'caps');
+  const ok = Math.random() < (GOOD.test(t) ? .88 : CFG.acceptRate);
+  return { ok, ...verdictText(it, ok) };
+}
+
+const START = -340, STOP = 270, END = 1250;
+
+async function loop() {
+  running = true;
+  while (queue.length) {
+    const it = queue.shift(); renderStats();
+    await new Promise(res => processCar(it, res));
+  }
+  running = false;
+}
+
+async function processCar(it, release) {
+  let released = false; const rel = () => { if (!released) { released = true; release(); } };
+  try {
+    const f = speed(), car = buildCar(it), bub = car.querySelector('.bubble');
+    road.appendChild(car);
+    car.classList.add('driving'); Snd.car();
+    await move(car, START, STOP, (isGalaxy() ? 1000 : 2000) * f, 'cubic-bezier(.12,.75,.25,1)');
+    car.classList.remove('driving'); car.classList.add('braking'); Snd.brake();
+
+    const d = decide(it);
+    if (d.tag) { bub.classList.add(d.tag); bub.querySelector('.tag').textContent = d.tag === 'vip' ? '⭐ VIP' : '🌌 GALAXIE'; }
+    bub.classList.add('show'); Snd.pop();
+    mood('think'); say(fill(bank('think'), it));
+    // le douanier lit le commentaire à voix haute (sauté si la file est très longue)
+    const reading = queue.length <= 8 ? Voice.say(it.text) : Promise.resolve();
+    await Promise.all([sleep((d.tag ? 850 : CFG.thinkMs) * f), reading]);
+
+    if (d.ok) {
+      mood('ok'); sayV(d.line); showStamp(true, d.reason); Snd.accept(); flash('#3dff7a');
+      stats.acc++; renderStats(); armSlam(); setFace(car, '😄'); bub.classList.add('accepted');
+      setGate(true); floatEmoji(car, '😄');
+      burst(420, 1130, ['#ffd166', '#43e97b', '#4dabf7', '#ff6b9a', '#fff', '⭐', '💚', '✨'], 34);
+      await sleep(650 * f);
+      car.classList.add('driving'); passing++;
+      const D = 1900 * f;
+      setTimeout(() => { if (!isGalaxy()) setGate(false); }, D * .85);
+      const mv = move(car, STOP, END, D, 'cubic-bezier(.45,0,.9,.6)');
+      // la voiture suivante arrive dès que celle-ci a bien dégagé la zone de contrôle
+      (async () => {
+        while (!released && car.isConnected) {
+          if (new DOMMatrix(getComputedStyle(car).transform).m41 > 520) { rel(); break; }
+          await sleep(40);
+        }
+      })();
+      await mv;
+      passing--; car.remove();
+    } else {
+      mood('no'); sayV(d.line); showStamp(false, d.reason); Snd.refuse(); flash('#ff3b57'); shake();
+      stats.ref++; renderStats(); armSlam(); alarm(); setFace(car, '😢'); bub.classList.add('refused'); floatEmoji(car, '😢');
+      burst(420, 1140, ['💢', '💨', '❌', '🚫', '💨'], 18);
+      await sleep(1100 * f);
+      car.classList.add('driving', 'reverse');
+      await move(car, STOP, -440, 1500 * f, 'cubic-bezier(.5,0,.9,.6)');
+      car.remove(); rel();
+    }
+  } catch (e) { console.error(e); }
+  rel();
+}
+
+/* =========================================================
+   CONNEXION AU LIVE (serveur local) + MODE DÉMO
+   ========================================================= */
+const statusEl = $('#status');
+function setStatus(t, hide) { statusEl.textContent = t; statusEl.classList.toggle('hide', !!hide); }
+function offline() { setStatus('Hors ligne · ouvre TikFinity et connecte ton live'); }
+
+let everOpened = false;
+function connectWS() {
+    const url = params.get('ws') || 'ws://127.0.0.1:21213/'; // TikFinity (appli bureau)
+  let ws;
+  try { ws = new WebSocket(url); } catch (e) {
+    if (!everOpened) { if (e && e.name === 'SecurityError') setStatus('Connexion locale bloquée par le navigateur · utilise Chrome/Edge sur le PC ou ?ws=wss://…'); else offline(); }
+    return;
+  }
+  ws.onopen = () => { everOpened = true; setStatus('Connecté au serveur', false); setTimeout(() => setStatus('', true), 4000); };
+  ws.onmessage = e => {
+    try {
+      const m = JSON.parse(e.data), d = m.data || m, ev = m.event || m.type;
+      const u = d.user || {};
+      const who = { user: d.uniqueId || u.uniqueId || d.nickname || 'inconnu', nick: d.nickname || u.nickname || d.uniqueId || u.uniqueId || 'inconnu',
+        avatar: d.profilePictureUrl || u.profilePictureUrl || '' };
+      if (ev === 'chat') { const text = d.comment || d.content || d.text || ''; if (text) addComment({ ...who, text }); }
+      else if (ev === 'gift') {
+        const gt = d.giftType ?? (d.giftDetails && d.giftDetails.giftType);
+        if (gt === 1 && d.repeatEnd === false) return; // série en cours : on attend la fin
+        handleGift({ ...who, giftName: d.giftName || (d.giftDetails && d.giftDetails.giftName) || '', count: d.repeatCount || 1 });
+      }
+      else if (ev === 'status') setStatus(m.text, !m.text);
+    } catch (_) {}
+  };
+  ws.onclose = () => { if (!everOpened) offline(); setTimeout(connectWS, 3000); };
+  ws.onerror = () => { try { ws.close(); } catch (_) {} };
+}
+connectWS();
+
+addEventListener('keydown', e => {
+  if (/^(input|textarea)$/i.test(e.target.tagName)) return;
+  if ((e.key || '').toLowerCase() === 'm') Snd.toggle();
+});
+
+renderStats(); renderVip(); say('Bienvenue à la douane !');
+</script>
+</body>
+</html>

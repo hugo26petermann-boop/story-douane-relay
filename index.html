@@ -474,7 +474,7 @@ function checkSound() {
 }
 // iOS : audio ignoré par le bouton silencieux sauf session « playback » (Safari 16.4+)
 function unlockIOSAudio() { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} }
-function userStart() { unlockIOSAudio(); Snd.start(); Voice.prime(); setTimeout(checkSound, 200); }
+function userStart(e) { unlockIOSAudio(); Snd.start(); Voice.prime(e); setTimeout(checkSound, 200); }
 // iOS n'accepte de débloquer l'audio que sur touchend / click (pas sur touchstart seul)
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, userStart, { once: false, passive: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { Snd.start(); } catch (_) {} setTimeout(checkSound, 300); } });
@@ -514,9 +514,10 @@ const Voice = (() => {
   }
   let primed = false;
   // iOS : la synthèse vocale doit être amorcée une première fois par un geste de l'utilisateur
-  function prime() {
-    if (!ok || primed) return; primed = true;
-    try { const u = new SpeechSynthesisUtterance('.'); u.volume = 0; u.lang = 'fr-FR'; speechSynthesis.speak(u); } catch (e) {}
+  function prime(e) {
+    // iOS n'accepte la voix qu'après un vrai toucher terminé (touchend / click)
+    if (!ok || primed || !e || !/^(touchend|click|keydown)$/.test(e.type)) return; primed = true;
+    say('Bienvenue à la douane !'); // audible : permet de vérifier que la voix marche
   }
   return { say, prime, enabled: ok };
 })();

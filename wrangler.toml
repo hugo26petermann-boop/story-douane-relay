@@ -1,0 +1,15 @@
+# Relais EulerStream pour Story Douane.
+# Aucun secret ici : la clé API, le pseudo et le mot de passe se règlent dans le
+# tableau de bord Cloudflare (Settings > Variables and Secrets).
+
+name = "story-douane-relay"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "Relay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Relay"]
